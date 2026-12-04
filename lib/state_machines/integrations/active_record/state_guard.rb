@@ -159,6 +159,13 @@ module StateMachines
         # the column it aliases and every alias of that column, whether an
         # ActiveRecord attribute or not (e.g. +attr_accessor+).
         #
+        # Every class in a guarded hierarchy gets its own guard, prepended to
+        # that class, so the guard sits above the attribute methods Active
+        # Record generates in it. A guard only on the owner would let a
+        # subclass's own writers through: Rails 8.2 generates alias writers in
+        # each model (including aliases declared on an abstract parent) and
+        # those write the attribute set directly.
+        #
         # When the guard sits on an abstract class, nothing below it defines
         # the writer: the abstract class has no columns, and Active Record
         # skips generating an attribute writer in a subclass once a superclass
@@ -169,6 +176,9 @@ module StateMachines
           # @return [Set<String>] the attributes whose writers are guarded,
           #   aliases resolved
           attr_reader :targets
+
+          # @return [Set<String>] the names whose writers are guarded
+          attr_reader :writers
 
           def initialize
             super
@@ -190,22 +200,42 @@ module StateMachines
               super(value)
             end
           end
+
+          # Guards everything another guard does.
+          #
+          # @param other [WriterGuard]
+          # @return [void]
+          def merge(other)
+            targets.merge(other.targets)
+            other.writers.each { |name| guard(name) }
+          end
         end
 
-        # Guards writers of aliases declared after the machine.
+        # Guards writers of aliases declared after the machine, and gives
+        # every subclass of a guarded model its own guard.
         module AliasGuard
           # @see ActiveRecord::AttributeMethods::ClassMethods#alias_attribute
           def alias_attribute(new_name, old_name)
             super.tap do
               guard = StateGuard.writer_guard(self)
               target = attribute_aliases.fetch(old_name.to_s, old_name.to_s)
-              guard.guard(new_name.to_s) if guard&.targets&.include?(target)
+              next unless guard&.targets&.include?(target)
+
+              [self, *descendants].each { |model| StateGuard.own_writer_guard(model).guard(new_name.to_s) }
             end
+          end
+
+          # @see Class#inherited
+          def inherited(subclass)
+            super
+            guard = StateGuard.writer_guard(self)
+            StateGuard.own_writer_guard(subclass).merge(guard) if guard
           end
         end
 
         class << self
-          # Installs the guard on a model class for a machine.
+          # Installs the guard on a model class for a machine, and on every
+          # subclass it already has.
           #
           # @param klass [Class] the model class
           # @param attribute [Symbol] the machine's attribute
@@ -213,19 +243,30 @@ module StateMachines
           def install(klass, attribute)
             klass.include(RecordMethods) unless klass < RecordMethods
             klass.singleton_class.prepend(AliasGuard) unless klass.singleton_class < AliasGuard
-            guard = writer_guard(klass) || WriterGuard.new.tap { |mod| klass.prepend(mod) }
 
             name = attribute.to_s
             target = klass.attribute_aliases.fetch(name, name)
-            guard.targets << target
-            [name, target, *klass.attribute_aliases.select { |_, aliased| aliased == target }.keys]
-              .each { |writer| guard.guard(writer) }
+            [klass, *klass.descendants].each do |model|
+              guard = own_writer_guard(model)
+              guard.targets << target
+              [name, target, *model.attribute_aliases.select { |_, aliased| aliased == target }.keys]
+                .each { |writer| guard.guard(writer) }
+            end
           end
 
           # @param klass [Class] a model class
-          # @return [WriterGuard, nil] the writer guard of the class
+          # @return [WriterGuard, nil] the closest writer guard of the class
+          #   or its ancestors
           def writer_guard(klass)
             klass.ancestors.find { |mod| mod.is_a?(WriterGuard) }
+          end
+
+          # @param klass [Class] a model class
+          # @return [WriterGuard] the guard prepended to the class itself,
+          #   prepended on first use
+          def own_writer_guard(klass)
+            klass.ancestors.take_while { |mod| !mod.equal?(klass) }.find { |mod| mod.is_a?(WriterGuard) } ||
+              WriterGuard.new.tap { |mod| klass.prepend(mod) }
           end
 
           # Checks a write of attribute +name+ before it happens.

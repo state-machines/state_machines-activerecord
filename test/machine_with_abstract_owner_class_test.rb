@@ -116,4 +116,14 @@ class MachineWithAbstractOwnerClassDenyingDirectAssignmentTest < BaseTestCase
     assert_raises(StateMachines::DirectStateAssignment) { record.status = 'idling' }
     assert_equal 'parked', record.state
   end
+
+  # Rails 8.2 generates aliases declared on an abstract class in each of its
+  # models.
+  def test_should_refuse_a_direct_state_change_through_an_alias_declared_on_the_abstract_owner
+    @abstract.alias_attribute :status, :state
+    record = @model.create!
+
+    assert_raises(StateMachines::DirectStateAssignment) { record.status = 'idling' }
+    assert_equal 'parked', record.state
+  end
 end

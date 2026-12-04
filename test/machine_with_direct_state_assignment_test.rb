@@ -529,6 +529,32 @@ class MachineWithDirectStateAssignmentOnAliasTest < BaseTestCase
     assert record.ignite
     assert_equal 'idling', record.reload.vehicle_status
   end
+
+  # Rails 8.2 generates alias writers in each model, above a guard installed
+  # only on its parent.
+  def test_should_guard_alias_declared_on_a_subclass
+    model = new_model do
+      state_machine initial: :parked do
+        event(:ignite) { transition parked: :idling }
+      end
+    end
+    subclass = Class.new(model) { alias_attribute :vehicle_status, :state }
+    record = subclass.create!
+
+    assert_raises(StateMachines::DirectStateAssignment) { record.vehicle_status = 'idling' }
+    assert_raises(StateMachines::DirectStateAssignment) { record.state = 'idling' }
+    assert_equal 'parked', record.state
+  end
+
+  def test_should_guard_alias_on_a_subclass_defined_before_the_machine
+    model = new_model
+    subclass = Class.new(model) { alias_attribute :vehicle_status, :state }
+    model.state_machine(initial: :parked) { event(:ignite) { transition parked: :idling } }
+    record = subclass.create!
+
+    assert_raises(StateMachines::DirectStateAssignment) { record.vehicle_status = 'idling' }
+    assert_equal 'parked', record.state
+  end
 end
 
 class MachineWithDirectStateAssignmentOnMultipleMachinesTest < BaseTestCase
