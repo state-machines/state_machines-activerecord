@@ -158,6 +158,13 @@ module StateMachines
         # Guards the writers of machine attributes: the attribute itself,
         # the column it aliases and every alias of that column, whether an
         # ActiveRecord attribute or not (e.g. +attr_accessor+).
+        #
+        # When the guard sits on an abstract class, nothing below it defines
+        # the writer: the abstract class has no columns, and Active Record
+        # skips generating an attribute writer in a subclass once a superclass
+        # defines that method (here, the guard). The guarded writer then
+        # writes through {RecordMethods#write_attribute}, which runs the same
+        # check.
         class WriterGuard < Module
           # @return [Set<String>] the attributes whose writers are guarded,
           #   aliases resolved
@@ -177,6 +184,8 @@ module StateMachines
             return unless @writers.add?(name)
 
             define_method(:"#{name}=") do |value|
+              return write_attribute(name, value) unless defined?(super)
+
               StateGuard.check_write!(self, self.class.attribute_aliases[name] || name, value)
               super(value)
             end
