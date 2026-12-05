@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.304.1](https://github.com/state-machines/state_machines-activerecord/compare/state_machines-activerecord/v0.304.0...state_machines-activerecord/v0.304.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* claim enum predicate conflicts ([#153](https://github.com/state-machines/state_machines-activerecord/issues/153)) ([2ee02ca](https://github.com/state-machines/state_machines-activerecord/commit/2ee02ca133b71d39e9580f55c37fca7257a96ae2))
+* guard state writers in every subclass of a guarded model ([c26850b](https://github.com/state-machines/state_machines-activerecord/commit/c26850b86df42a87cb8369c1724da6a82d9dcd1d))
+* guard state writers of machines owned by an abstract class ([150446a](https://github.com/state-machines/state_machines-activerecord/commit/150446a4987779d2764413cede5e9065ef10fb64))
+* read the record's schema when a machine is owned by an abstract class ([#152](https://github.com/state-machines/state_machines-activerecord/issues/152)) ([9758f0b](https://github.com/state-machines/state_machines-activerecord/commit/9758f0b840138784c3b7ce2822defc2db4d7e8c2))
+
 ## [0.304.0](https://github.com/state-machines/state_machines-activerecord/compare/state_machines-activerecord/v0.303.0...state_machines-activerecord/v0.304.0) (2026-11-17)
 
 
