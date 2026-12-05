@@ -776,7 +776,57 @@ module StateMachines
           matched ? matched.value : raw
         end
 
+        protected
+
+        # Claims the conflict between a state's predicate and the predicate
+        # the Rails enum on the same attribute defined.  Any other conflict is
+        # left to the default, which warns.
+        #
+        # @param method [String] the predicate that is already defined
+        # @return [Boolean] whether the conflict is expected
+        def ignore_method_conflict?(method)
+          enum_predicate?(method.to_s) || super
+        end
+
         private
+
+        # Whether +method+ is a predicate the enum on this machine's attribute
+        # defined, rather than the model or another enum sharing the label.
+        #
+        # @param method [String] the predicate name
+        # @return [Boolean]
+        def enum_predicate?(method)
+          enum_integrated? && defined_by_enum?(method) && reads_own_enum?(method)
+        end
+
+        # Whether Rails' enum code, rather than the model, defined +method+.
+        #
+        # @param method [String]
+        # @return [Boolean]
+        def defined_by_enum?(method)
+          return false unless owner_class.method_defined?(method)
+
+          owner_class.instance_method(method).source_location&.first&.end_with?('active_record/enum.rb') || false
+        end
+
+        # Whether the enum predicate +method+ compares this machine's
+        # attribute.  It is called on a blank record whose enum readers record
+        # which one it read, so no database is touched.  Anything unexpected
+        # answers false, which keeps the conflict warning.
+        #
+        # @param method [String]
+        # @return [Boolean]
+        def reads_own_enum?(method)
+          read = nil
+          probe = owner_class.allocate
+          owner_class.defined_enums.each_key do |name|
+            probe.define_singleton_method(:"#{name}_for_database") { read = name }
+          end
+          owner_class.instance_method(method).bind_call(probe)
+          read == attribute.to_s
+        rescue StandardError
+          false
+        end
 
         # Whether the schema default supplies the initial state: there is no
         # explicit initial state and the default names a defined state.
