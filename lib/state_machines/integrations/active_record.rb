@@ -421,6 +421,18 @@ module StateMachines
       # Values accepted by the +direct_assignment+ machine option
       DIRECT_ASSIGNMENT_MODES = %i[allow deny].freeze
 
+      # What the +enum+ machine option defaults to
+      ENUM_DEFAULTS = { prefix: true, suffix: false, scopes: true }.freeze
+
+      # The methods generated for each state of an enum-backed machine: the
+      # punctuation ending the original enum method and the machine method
+      # defining the prefixed or suffixed one
+      ENUM_METHODS = {
+        predicate: ['?', :define_state_predicate_method],
+        bang: ['!', :define_state_bang_method],
+        scope: ['', :define_state_scope_method]
+      }.freeze
+
       # Forgets the refusal reasons recorded on a record when it is reloaded:
       # they describe attempts made against the state being discarded.
       module RefusalReset
@@ -497,28 +509,47 @@ module StateMachines
 
         # Check if enum integration should be enabled for this machine
         def detect_enum_integration
-          return nil unless owner_class.defined_enums.key?(attribute.to_s)
+          options = enum_options
+          return unless (values = rails_enum)
 
-          # For now, auto-detect enum and enable basic integration
-          # Later we can add explicit configuration options
-          {
+          ENUM_DEFAULTS.merge(options).merge(
             enabled: true,
-            prefix: true,
-            suffix: false,
-            scopes: true,
-            enum_values: owner_class.defined_enums[attribute.to_s] || {},
+            enum_values: values,
             original_enum_methods: detect_existing_enum_methods,
             state_machine_methods: []
-          }
+          )
+        end
+
+        # The values of the Rails enum on this machine's attribute
+        #
+        # @return [Hash, nil] nil when the attribute is not an enum
+        def rails_enum
+          owner_class.defined_enums[attribute.to_s]
+        end
+
+        # The machine's +enum+ option, which sets +prefix+, +suffix+ and +scopes+
+        #
+        # @raise [ArgumentError] when it is not a Hash, carries any other key,
+        #   or is given for an attribute that is not a Rails enum
+        def enum_options
+          return {} unless integration_options.key?(:enum)
+
+          options = integration_options[:enum]
+          unless options.is_a?(Hash)
+            raise ArgumentError, "Invalid enum: #{options.inspect} (expected a Hash of :prefix, :suffix and :scopes)"
+          end
+
+          options.assert_valid_keys(*ENUM_DEFAULTS.keys)
+          return options if rails_enum
+
+          raise ArgumentError, "The enum option needs a Rails enum on #{attribute.inspect}, declared before the machine"
         end
 
         # Initialize enum integration if enum is detected
         def initialize_enum_integration
-          detected_config = detect_enum_integration
-          return unless detected_config
+          return unless (config = detect_enum_integration)
 
-          # Store enum integration metadata
-          self.enum_integration = detected_config
+          self.enum_integration = config
         end
 
         # Override state method to trigger method generation after states are defined
@@ -897,9 +928,8 @@ module StateMachines
 
         # Detect existing enum methods for this attribute
         def detect_existing_enum_methods
-          return [] unless owner_class.defined_enums.key?(attribute.to_s)
+          return [] unless (enum_values = rails_enum)
 
-          enum_values = owner_class.defined_enums[attribute.to_s]
           methods = []
 
           enum_values.each_key do |value|
@@ -923,71 +953,40 @@ module StateMachines
         def generate_state_method_name(state_name, method_type)
           return state_name unless enum_integrated?
 
-          config = enum_integration
-          base_name = case method_type
-                      when :predicate
-                        "#{state_name}?"
-                      when :bang
-                        "#{state_name}!"
-                      else
-                        state_name.to_s
-                      end
+          prefix = enum_affix(:prefix)
+          suffix = enum_affix(:suffix)
 
-          # Apply prefix
-          if config[:prefix]
-            prefix = config[:prefix] == true ? "#{attribute}_" : "#{config[:prefix]}_"
-            base_name = "#{prefix}#{base_name}"
-          end
+          "#{"#{prefix}_" if prefix}#{state_name}#{"_#{suffix}" if suffix}#{ENUM_METHODS.fetch(method_type).first}"
+        end
 
-          # Apply suffix
-          if config[:suffix]
-            suffix = config[:suffix] == true ? "_#{attribute}" : "_#{config[:suffix]}"
-            base_name = base_name.gsub(/(\?|!)$/, "#{suffix}\\1")
-            base_name = "#{base_name}#{suffix}" unless base_name.end_with?('?', '!')
-          end
-
-          base_name
+        # The word an enum +prefix+ or +suffix+ option adds to the method
+        # names: the attribute for +true+, the given name otherwise
+        #
+        # @return [String, Symbol, nil] nil when the option is off
+        def enum_affix(option)
+          value = enum_integration[option]
+          value == true ? attribute : (value || nil)
         end
 
         # Generate state machine methods with conflict resolution
         def generate_state_machine_methods
-          return unless enum_integrated?
-
-          # Initialize tracking if not already done
           @processed_states ||= Set.new
-          enum_integration[:state_machine_methods] ||= []
+          types = enum_integration[:scopes] ? ENUM_METHODS : ENUM_METHODS.except(:scope)
 
-          # Get all states for this machine
           states.each do |state|
+            next if state.name.nil?
+
             state_name = state.name.to_s
-            next if state.nil? # Skip nil state
-            next if @processed_states.include?(state_name) # Skip already processed states
+            next unless @processed_states.add?(state_name)
 
-            # Generate predicate method (e.g., status_pending?)
-            predicate_method = generate_state_method_name(state_name, :predicate)
-            if predicate_method != "#{state_name}?"
-              define_state_predicate_method(state_name, predicate_method)
-              track_generated_method(predicate_method)
+            # e.g. status_pending?, status_pending! and the status_pending scope
+            types.each do |type, (punctuation, definer)|
+              method_name = generate_state_method_name(state_name, type)
+              next if method_name == "#{state_name}#{punctuation}"
+
+              send(definer, state_name, method_name)
+              track_generated_method(method_name)
             end
-
-            # Generate bang method (e.g., status_pending!)
-            bang_method = generate_state_method_name(state_name, :bang)
-            if bang_method != "#{state_name}!"
-              define_state_bang_method(state_name, bang_method)
-              track_generated_method(bang_method)
-            end
-
-            # Generate scope methods (e.g., status_pending) if scopes are enabled
-            if enum_integration[:scopes]
-              scope_method = generate_state_method_name(state_name, :scope)
-              if scope_method != state_name
-                define_state_scope_method(state_name, scope_method)
-                track_generated_method(scope_method)
-              end
-            end
-
-            # Mark this state as processed
-            @processed_states.add(state_name)
           end
         end
 
@@ -1031,13 +1030,8 @@ module StateMachines
 
         # Track generated state machine methods for introspection
         def track_generated_method(method_name)
-          return unless enum_integrated?
-
-          # Use a Set to ensure no duplicates
-          enum_integration[:state_machine_methods] ||= []
-          return if enum_integration[:state_machine_methods].include?(method_name)
-
-          enum_integration[:state_machine_methods] << method_name
+          tracked = enum_integration[:state_machine_methods]
+          tracked << method_name unless tracked.include?(method_name)
         end
       end
 
@@ -1055,7 +1049,7 @@ module StateMachines
 
         # @return [Array<Symbol>] machine options added by this integration
         def integration_options
-          [:direct_assignment]
+          %i[direct_assignment enum]
         end
 
         # Classes that inherit from ActiveRecord::Base will automatically use
