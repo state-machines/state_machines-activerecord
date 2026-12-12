@@ -50,7 +50,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
       state :pending, :processing, :completed, :failed
     end
 
-    refute machine.enum_integrated?
+    assert_not machine.enum_integrated?
     # Test that states are still properly defined even without enum integration
     assert_sm_states_list(machine, %i[pending processing completed failed])
   end
@@ -100,7 +100,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
 
     # Original enum methods should still work
     assert record.pending?
-    refute record.processing?
+    assert_not record.processing?
 
     # Prefixed state machine methods should be generated
     assert record.respond_to?(:status_pending?)
@@ -110,9 +110,9 @@ class MachineWithEnumIntegrationTest < BaseTestCase
 
     # Prefixed methods should work correctly
     assert record.status_pending?
-    refute record.status_processing?
-    refute record.status_completed?
-    refute record.status_failed?
+    assert_not record.status_processing?
+    assert_not record.status_completed?
+    assert_not record.status_failed?
   end
 
   def test_should_generate_prefixed_bang_methods
@@ -229,8 +229,8 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     record = @model.create(status: :pending)
 
     assert_empty machine.state_machine_methods
-    refute record.respond_to?(:status_pending?)
-    refute @model.respond_to?(:status_pending)
+    assert_not record.respond_to?(:status_pending?)
+    assert_not @model.respond_to?(:status_pending)
     assert record.pending?
     assert_equal [record], @model.pending.to_a
   end
@@ -242,9 +242,9 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     record = @model.create(status: :pending)
 
     assert record.machine_pending?
-    refute record.machine_processing?
-    refute record.respond_to?(:status_pending?)
-    refute @model.respond_to?(:machine_pending)
+    assert_not record.machine_processing?
+    assert_not record.respond_to?(:status_pending?)
+    assert_not @model.respond_to?(:machine_pending)
     assert_includes machine.state_machine_methods, 'machine_pending?'
   end
 
@@ -287,6 +287,6 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     record = @model.create(status: :pending)
 
     assert record.pending_status?
-    refute record.respond_to?(:status_pending_status?)
+    assert_not record.respond_to?(:status_pending_status?)
   end
 end
