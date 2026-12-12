@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.305.0](https://github.com/state-machines/state_machines-activerecord/compare/state_machines-activerecord/v0.304.1...state_machines-activerecord/v0.305.0) (2026-12-12)
+
+
+### Features
+
+* make the enum integration options settable ([#155](https://github.com/state-machines/state_machines-activerecord/issues/155)) ([4dce7c3](https://github.com/state-machines/state_machines-activerecord/commit/4dce7c3304df05f62e0f4cf4a730e06cf1fc276d))
+
+
+### Bug Fixes
+
+* detect enum predicates on Rails edge ([#158](https://github.com/state-machines/state_machines-activerecord/issues/158)) ([4c9ddc5](https://github.com/state-machines/state_machines-activerecord/commit/4c9ddc50ce0483183b6bbaf6a8e6141976f4b603))
+
 ## [0.304.1](https://github.com/state-machines/state_machines-activerecord/compare/state_machines-activerecord/v0.304.0...state_machines-activerecord/v0.304.1) (2026-12-05)
 
 
