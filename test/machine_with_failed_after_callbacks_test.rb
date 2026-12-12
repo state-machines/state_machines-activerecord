@@ -35,7 +35,7 @@ class MachineWithFailedAfterCallbacksTest < BaseTestCase
   end
 
   def test_should_save_record
-    refute @record.new_record?
+    assert_not @record.new_record?
   end
 
   def test_should_not_run_further_after_callbacks

@@ -14,7 +14,7 @@ class MachineWithInitializedAliasedAttributeTest < BaseTestCase
 
   def test_should_match_original_attribute_value
     assert @record.state?(:parked)
-    refute @record.state?(:started)
+    assert_not @record.state?(:started)
   end
 
   def test_should_refuse_non_initial_state_through_alias

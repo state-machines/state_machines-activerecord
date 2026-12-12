@@ -49,7 +49,7 @@ class MachineWithAfterCommitTransitionCallbacksTest < BaseTestCase
 
     @model.transaction do
       record.ignite
-      refute called, 'Callback should not run before the outer transaction commits'
+      assert_not called, 'Callback should not run before the outer transaction commits'
     end
 
     assert called
@@ -67,7 +67,7 @@ class MachineWithAfterCommitTransitionCallbacksTest < BaseTestCase
       raise ActiveRecord::Rollback
     end
 
-    refute called
+    assert_not called
     assert_equal 'parked', record.reload.state
   end
 
@@ -96,7 +96,7 @@ class MachineWithAfterCommitTransitionCallbacksTest < BaseTestCase
     record.ignite
 
     assert plain_in_transaction, 'Plain after_transition should run inside the transaction'
-    refute deferred_in_transaction, 'Deferred callback should run after the transaction has committed'
+    assert_not deferred_in_transaction, 'Deferred callback should run after the transaction has committed'
   end
 
   def test_should_support_do_option_with_method_symbol
@@ -173,7 +173,7 @@ class MachineWithAfterCommitTransitionCallbacksTest < BaseTestCase
 
     @model.transaction do
       record.ignite
-      refute called
+      assert_not called
     end
 
     assert called
@@ -211,7 +211,7 @@ class MachineWithAfterCommitTransitionCallbacksTest < BaseTestCase
     called_during_event = false
     machine.after_transition(after_commit: true) do |object|
       called_during_event = true
-      refute object.class.connection.transaction_open?
+      assert_not object.class.connection.transaction_open?
     end
 
     record = model.create

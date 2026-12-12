@@ -48,7 +48,7 @@ class MachineWithEventAttributesValidatedThenSavedTest < BaseTestCase
     @record.fail_save = true
     @record.valid?
 
-    refute @record.save
+    assert_not @record.save
     assert_equal 'parked', @record.reload.state
     assert_equal %i[around_in failure], @log
   end
@@ -75,7 +75,7 @@ class MachineWithEventAttributesValidatedThenSavedTest < BaseTestCase
 
     assert_raises(RuntimeError, 'boom') { @record.save }
     assert_equal [:ensure], ensured
-    refute_includes @log, :after
+    assert_not_includes @log, :after
   end
 end
 

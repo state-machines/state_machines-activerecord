@@ -46,7 +46,7 @@ class MachineWithExplicitIntegerValuesTest < BaseTestCase
     @record.status = '0'
 
     assert_equal 0, @record.status
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
   end
 
   def test_should_refuse_other_integer_on_write
@@ -84,7 +84,7 @@ class MachineWithExplicitIntegerValuesTest < BaseTestCase
 
   def test_predicate_returns_correct_result
     assert @record.pending?
-    refute @record.approved?
+    assert_not @record.approved?
   end
 
   def test_scope_returns_correct_records
@@ -94,7 +94,7 @@ class MachineWithExplicitIntegerValuesTest < BaseTestCase
 
     assert_includes @model.with_status(:pending), @record
     assert_includes @model.with_status(:approved), approved
-    refute_includes @model.with_status(:approved), @record
+    assert_not_includes @model.with_status(:approved), @record
   end
 
   def test_scope_uses_raw_integer_relation_condition

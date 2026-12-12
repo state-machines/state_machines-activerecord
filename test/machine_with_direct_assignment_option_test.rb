@@ -13,7 +13,7 @@ class MachineWithDirectAssignmentAllowedByDefaultTest < BaseTestCase
 
   def test_should_allow_direct_assignment_by_default
     assert_equal :allow, @model.state_machine.direct_assignment
-    refute_predicate @model.state_machine, :direct_assignment_denied?
+    assert_not_predicate @model.state_machine, :direct_assignment_denied?
   end
 
   def test_should_persist_state_written_through_setter

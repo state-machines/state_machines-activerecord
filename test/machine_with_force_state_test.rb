@@ -58,7 +58,7 @@ class MachineWithForceStateOnDeniedMachineTest < BaseTestCase
   def test_should_refuse_unknown_state
     assert_raises(IndexError) { @record.force_state!(:flying) }
     assert_equal 'parked', @record.state
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
   end
 
   def test_should_refuse_while_an_event_is_queued

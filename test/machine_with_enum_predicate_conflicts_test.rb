@@ -22,7 +22,7 @@ class MachineWithEnumPredicateConflictsTest < BaseTestCase
   def test_should_not_warn_about_enum_predicates
     @model.state_machine(:status) { state :pending, :processing }
 
-    refute_match(/is already defined/, $stderr.string)
+    assert_no_match(/is already defined/, $stderr.string)
   end
 
   def test_should_warn_about_predicate_conflicting_with_non_enum_method
@@ -34,7 +34,7 @@ class MachineWithEnumPredicateConflictsTest < BaseTestCase
     @model.state_machine(:status) { state :pending, :archived }
 
     assert_match(/^Instance method "archived\?" is already defined in .+, use generic helper instead/, $stderr.string)
-    refute_match(/"pending\?"/, $stderr.string)
+    assert_no_match(/"pending\?"/, $stderr.string)
   end
 
   def test_should_warn_about_model_predicate_beside_prefixed_enum
@@ -85,9 +85,9 @@ class MachineWithEnumPredicateConflictsTest < BaseTestCase
     record = @model.create!(status: :pending)
 
     assert record.pending?
-    refute record.processing?
+    assert_not record.processing?
     assert record.status_pending?
-    refute record.status_processing?
+    assert_not record.status_processing?
   end
 
   private
@@ -100,6 +100,6 @@ class MachineWithEnumPredicateConflictsTest < BaseTestCase
     end
     @model.state_machine(:status) { state :pending, :processing }
 
-    refute_match(/is already defined/, $stderr.string)
+    assert_no_match(/is already defined/, $stderr.string)
   end
 end

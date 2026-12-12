@@ -27,12 +27,12 @@ class MachineMultipleWithHaltingEventTest < BaseTestCase
   end
 
   def test_should_fail_both_machines_on_save
-    refute @record.save
+    assert_not @record.save
     assert_equal %i[first second second_failure first_failure], @log
   end
 
   def test_should_fail_both_machines_on_valid
-    refute @record.valid?
+    assert_not @record.valid?
     assert_equal %i[first second second_failure first_failure], @log
   end
 end

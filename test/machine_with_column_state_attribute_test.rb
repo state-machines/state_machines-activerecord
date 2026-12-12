@@ -28,11 +28,11 @@ class MachineWithColumnStateAttributeTest < BaseTestCase
   def test_should_test_for_existence_on_predicate_without_parameters
     assert @record.state?
 
-    refute create_in_state(@model, nil).state?
+    assert_not create_in_state(@model, nil).state?
   end
 
   def test_should_return_false_for_predicate_if_does_not_match_current_value
-    refute @record.state?(:idling)
+    assert_not @record.state?(:idling)
   end
 
   def test_should_return_true_for_predicate_if_matches_current_value

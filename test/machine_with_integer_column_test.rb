@@ -31,14 +31,14 @@ class MachineWithIntegerColumnTest < BaseTestCase
   def test_should_accept_equivalent_symbol_on_write
     @record.status = :pending
     assert_equal 'pending', @record.status
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
   end
 
   def test_should_accept_equivalent_string_and_integer_on_write
     @record.status = 'pending'
     @record.status = 0
     assert_equal 'pending', @record.status
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
   end
 
   def test_should_refuse_other_state_on_write
@@ -81,7 +81,7 @@ class MachineWithIntegerColumnTest < BaseTestCase
     approved.approve!
 
     assert_includes @model.with_status(:pending), @record
-    refute_includes @model.with_status(:pending), approved
+    assert_not_includes @model.with_status(:pending), approved
     assert_includes @model.with_status(:approved), approved
   end
 end

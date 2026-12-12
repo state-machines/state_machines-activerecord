@@ -48,7 +48,7 @@ class MachineWithDirectStateAssignmentTest < BaseTestCase
     error = assert_raises(StateMachines::DirectStateAssignment) { @record.state = 'idling' }
 
     assert_equal 'parked', @record.state
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
     assert_same @record, error.object
     assert_equal :state, error.machine.name
     assert_equal :state, error.attribute
@@ -73,7 +73,7 @@ class MachineWithDirectStateAssignmentTest < BaseTestCase
     @record.state = :parked
 
     assert_equal 'parked', @record.state
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
     assert_nil @record.transitions_run
   end
 
@@ -185,7 +185,7 @@ class MachineWithDirectStateAssignmentInCallbacksTest < BaseTestCase
     record = model.create!
     record.name = 'abort'
 
-    refute record.ignite
+    assert_not record.ignite
     assert_equal 'parked', record.state
   end
 
@@ -468,7 +468,7 @@ class MachineWithDirectStateAssignmentOnIntegerColumnTest < BaseTestCase
     @record.state = 'parked'
     @record.state = 0
 
-    refute_predicate @record, :changed?
+    assert_not_predicate @record, :changed?
   end
 
   def test_should_raise_on_different_values

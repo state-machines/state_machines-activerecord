@@ -36,7 +36,7 @@ class MachineWithIntegerColumnStiSubclassTest < BaseTestCase
   end
 
   def test_subclass_machine_is_a_copy
-    refute_same @base_machine, @subclass_machine
+    assert_not_same @base_machine, @subclass_machine
   end
 
   def test_subclass_added_state_persists_its_own_integer

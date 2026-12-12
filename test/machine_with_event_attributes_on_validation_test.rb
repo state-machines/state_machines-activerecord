@@ -16,13 +16,13 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
 
   def test_should_fail_if_event_is_invalid
     @record.state_event = 'invalid'
-    refute @record.valid?
+    assert_not @record.valid?
     assert_equal ['State event is invalid'], @record.errors.full_messages
   end
 
   def test_should_fail_if_event_has_no_transition
     @record.ignite(false)
-    refute @record.valid?
+    assert_not @record.valid?
     assert_equal ['State event cannot transition when idling'], @record.errors.full_messages
   end
 
@@ -47,7 +47,7 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
     end
 
     @record.valid?
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_persist_new_state
@@ -60,7 +60,7 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
     @machine.after_transition { ran_callback = true }
 
     @record.valid?
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_not_run_after_callbacks_with_failures_disabled_if_validation_fails
@@ -74,7 +74,7 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
     @machine.after_transition { ran_callback = true }
 
     @record.valid?
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_run_after_callbacks_if_validation_fails
@@ -99,7 +99,7 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
     end
 
     @record.valid?
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_not_run_around_callbacks_after_yield_with_failures_disabled_if_validation_fails
@@ -116,7 +116,7 @@ class MachineWithEventAttributesOnValidationTest < BaseTestCase
     end
 
     @record.valid?
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_rollback_before_transitions_with_raise

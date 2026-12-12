@@ -45,7 +45,7 @@ class MachineWithTransitionMatcherTest < BaseTestCase
     record = @model.new
 
     assert_predicate record, :can_receive?
-    refute transition_from?(record, :idle, to: :received, on: :receive)
+    assert_not transition_from?(record, :idle, to: :received, on: :receive)
     assert_equal 'idle', record.state
   end
 

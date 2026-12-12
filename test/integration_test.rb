@@ -23,7 +23,7 @@ class IntegrationTest < BaseTestCase
   end
 
   def test_should_not_match_if_class_does_not_inherit_from_active_record
-    refute StateMachines::Integrations::ActiveRecord.matches?(Class.new)
+    assert_not StateMachines::Integrations::ActiveRecord.matches?(Class.new)
   end
 
   def test_should_have_defaults

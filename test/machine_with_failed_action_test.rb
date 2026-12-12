@@ -28,7 +28,7 @@ class MachineWithFailedActionTest < BaseTestCase
   end
 
   def test_should_not_be_successful
-    refute @result
+    assert_not @result
   end
 
   def test_should_not_change_current_state

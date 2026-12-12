@@ -35,7 +35,7 @@ class MachineWithMixedIntegerValuesTest < BaseTestCase
 
   def test_predicate_returns_correct_result
     assert @record.pending?
-    refute @record.approved?
+    assert_not @record.approved?
   end
 
   def test_transition_fires_correctly

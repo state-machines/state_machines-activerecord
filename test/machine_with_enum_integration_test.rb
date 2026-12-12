@@ -40,7 +40,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     end
 
     assert machine.enum_integrated?
-    refute machine.integer_type_registered?
+    assert_not machine.integer_type_registered?
     assert_equal({ 'pending' => 0, 'processing' => 1, 'completed' => 2, 'failed' => 3 }, machine.enum_mapping)
   end
 

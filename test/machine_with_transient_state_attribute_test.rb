@@ -59,7 +59,7 @@ module TransientStateAttributeTests
   def test_should_run_state_validations_on_new_record
     record = @model.new
 
-    refute_predicate record, :valid?
+    assert_not_predicate record, :valid?
     assert record.validated
     assert_includes record.errors[:gubbins], 'missing'
   end
@@ -68,7 +68,7 @@ module TransientStateAttributeTests
     id = @model.create!(gubbins: 1).id
     record = @model.find(id)
 
-    refute record.one_to_two
+    assert_not record.one_to_two
     assert record.validated
     assert_includes record.errors[:gubbins], 'missing'
     assert_equal 'one', record.status
@@ -81,7 +81,7 @@ module TransientStateAttributeTests
     record.gubbins = nil
 
     assert_predicate record, :valid?
-    refute record.validated
+    assert_not record.validated
   end
 
   def test_should_initialize_state_before_after_initialize

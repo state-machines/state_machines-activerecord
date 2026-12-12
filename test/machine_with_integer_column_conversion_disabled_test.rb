@@ -34,7 +34,7 @@ class MachineWithIntegerColumnConversionDisabledTest < BaseTestCase
   end
 
   def test_should_not_register_custom_integer_type
-    refute @machine.integer_type_registered?
+    assert_not @machine.integer_type_registered?
     assert_equal :integer, @model.type_for_attribute('status').type
   end
 
@@ -65,7 +65,7 @@ class MachineWithIntegerColumnConversionDisabledTest < BaseTestCase
 
   def test_predicate_returns_correct_result
     assert @record.pending?
-    refute @record.approved?
+    assert_not @record.approved?
   end
 
   def test_scope_returns_correct_records
@@ -75,7 +75,7 @@ class MachineWithIntegerColumnConversionDisabledTest < BaseTestCase
 
     assert_includes @model.with_status(:pending), @record
     assert_includes @model.with_status(:approved), approved
-    refute_includes @model.with_status(:approved), @record
+    assert_not_includes @model.with_status(:approved), @record
   end
 
   def test_scope_uses_raw_integer_relation_condition
@@ -92,7 +92,7 @@ class MachineWithIntegerColumnConversionDisabledTest < BaseTestCase
     approved.approve!
 
     assert_includes @model.without_status(:approved), @record
-    refute_includes @model.without_status(:approved), approved
+    assert_not_includes @model.without_status(:approved), approved
   end
 
   def test_scope_on_custom_integer_attribute_uses_raw_integer_relation_condition

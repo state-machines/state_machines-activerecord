@@ -24,7 +24,7 @@ class MachineWithStateDrivenValidationsTest < BaseTestCase
   def test_should_be_invalid_if_validation_fails_within_state_scope
     record = create_in_state(@model, 'first_gear')
     record.seatbelt = nil
-    refute record.valid?
+    assert_not record.valid?
   end
 
   def test_should_be_valid_if_validation_succeeds_within_state_scope

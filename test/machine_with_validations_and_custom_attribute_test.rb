@@ -14,7 +14,7 @@ class MachineWithValidationsAndCustomAttributeTest < BaseTestCase
   def test_should_add_validation_errors_to_custom_attribute
     @record = create_in_state(@model, 'invalid')
 
-    refute @record.valid?
+    assert_not @record.valid?
     assert_equal ['State is invalid'], @record.errors.full_messages
 
     @record.update_column(:state, 'parked')

@@ -36,7 +36,7 @@ class MachineWithValidationsTest < BaseTestCase
   def test_should_not_be_valid_if_state_is_unknown
     @record = create_in_state(@model, 'invalid')
 
-    refute @record.valid?
+    assert_not @record.valid?
     assert_equal ['State is invalid'], @record.errors.full_messages
   end
 end

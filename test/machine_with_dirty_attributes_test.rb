@@ -32,6 +32,6 @@ class MachineWithDirtyAttributesTest < BaseTestCase
 
   def test_should_not_have_changes_when_loaded_from_database
     record = @model.find(@record.id)
-    refute record.changed?
+    assert_not record.changed?
   end
 end

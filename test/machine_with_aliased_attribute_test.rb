@@ -16,7 +16,7 @@ class MachineWithAliasedAttributeTest < BaseTestCase
 
   def test_should_check_custom_attribute_for_predicate
     @record.vehicle_status = nil
-    refute @record.status?(:parked)
+    assert_not @record.status?(:parked)
 
     assert create_in_state(@model, 'parked', column: :vehicle_status).status?(:parked)
   end

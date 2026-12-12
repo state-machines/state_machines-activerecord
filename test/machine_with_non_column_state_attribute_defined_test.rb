@@ -14,7 +14,7 @@ class MachineWithNonColumnStateAttributeDefinedTest < BaseTestCase
   end
 
   def test_should_return_false_for_predicate_if_does_not_match_current_value
-    refute @record.status?(:idling)
+    assert_not @record.status?(:idling)
   end
 
   def test_should_return_true_for_predicate_if_matches_current_value

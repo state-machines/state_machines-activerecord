@@ -85,7 +85,7 @@ class MachineWithEventAttributesOnSaveTest < BaseTestCase
       @record.save
     rescue StandardError
     end
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_run_failure_callbacks__if_fails
@@ -114,7 +114,7 @@ class MachineWithEventAttributesOnSaveTest < BaseTestCase
       @record.save
     rescue StandardError
     end
-    refute ran_callback
+    assert_not ran_callback
   end
 
   def test_should_run_around_callbacks_after_yield
