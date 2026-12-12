@@ -853,10 +853,28 @@ module StateMachines
           owner_class.defined_enums.each_key do |name|
             probe.define_singleton_method(:"#{name}_for_database") { read = name }
           end
-          owner_class.instance_method(method).bind_call(probe)
-          read == attribute.to_s
-        rescue StandardError
-          false
+          probe.instance_variable_set(:@attributes, enum_read_recorder { |name| read = name })
+          begin
+            owner_class.instance_method(method).bind_call(probe)
+          rescue StandardError
+            nil
+          end
+          read.to_s == attribute.to_s
+        end
+
+        # A stand-in for a record's +@attributes+ that reports the name of the
+        # attribute an enum predicate reads, and answers nothing else.
+        #
+        # @yieldparam name [String] the attribute read
+        # @return [Object]
+        def enum_read_recorder(&on_read)
+          attribute = Object.new
+          attribute.define_singleton_method(:type) { attribute }
+          attribute.define_singleton_method(:value_for_enum_predicate) { |_| nil }
+
+          recorder = Object.new
+          recorder.define_singleton_method(:[]) { |name| attribute.tap { on_read.call(name.to_s) } }
+          recorder
         end
 
         # Whether the schema default supplies the initial state: there is no
