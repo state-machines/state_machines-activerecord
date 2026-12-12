@@ -19,7 +19,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     super
   end
 
-  test 'should auto detect enum integration' do
+  def test_should_auto_detect_enum_integration
     @machine = StateMachines::Machine.new(@model, :status)
     @machine.state :pending, :processing, :completed, :failed
 
@@ -32,7 +32,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_sm_states_list(@machine, %i[pending processing completed failed])
   end
 
-  test 'should keep enum integration when integer conversion is disabled' do
+  def test_should_keep_enum_integration_when_integer_conversion_is_disabled
     StateMachines::Integrations::ActiveRecord.auto_convert_integer_state_attributes = false
 
     machine = @model.state_machine(:status) do
@@ -44,7 +44,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal({ 'pending' => 0, 'processing' => 1, 'completed' => 2, 'failed' => 3 }, machine.enum_mapping)
   end
 
-  test 'should not auto detect when no enum exists' do
+  def test_should_not_auto_detect_when_no_enum_exists
     @model_without_enum = new_model
     machine = @model_without_enum.state_machine(:status) do
       state :pending, :processing, :completed, :failed
@@ -55,7 +55,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_sm_states_list(machine, %i[pending processing completed failed])
   end
 
-  test 'should detect existing enum methods' do
+  def test_should_detect_existing_enum_methods
     machine = @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -67,7 +67,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_includes original_methods, 'failed?'
   end
 
-  test 'should generate prefixed method names for enum integration' do
+  def test_should_generate_prefixed_method_names_for_enum_integration
     machine = @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -77,7 +77,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal 'status_completed', machine.send(:generate_state_method_name, 'completed', :scope)
   end
 
-  test 'should store default enum integration metadata' do
+  def test_should_store_default_enum_integration_metadata
     machine = @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -88,7 +88,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal true, config[:scopes]
   end
 
-  test 'should generate prefixed predicate methods' do
+  def test_should_generate_prefixed_predicate_methods
     @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -115,7 +115,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_not record.status_failed?
   end
 
-  test 'should generate prefixed bang methods' do
+  def test_should_generate_prefixed_bang_methods
     @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
 
@@ -145,7 +145,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     end
   end
 
-  test 'should refuse rails enum bang writers that change the state' do
+  def test_should_refuse_rails_enum_bang_writers_that_change_the_state
     @model.state_machine(:status, direct_assignment: :deny) do
       state :pending, :processing
       event(:process) { transition pending: :processing }
@@ -159,7 +159,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal 'processing', record.reload.status
   end
 
-  test 'should generate prefixed scope methods' do
+  def test_should_generate_prefixed_scope_methods
     @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -198,7 +198,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal [processing_record, completed_record], @model.not_status_pending.order(:id).to_a
   end
 
-  test 'should track generated methods for introspection' do
+  def test_should_track_generated_methods_for_introspection
     machine = @model.state_machine(:status) do
       state :pending, :processing, :completed, :failed
     end
@@ -222,7 +222,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_includes generated_methods, 'status_failed'
   end
 
-  test 'should generate no methods when the enum prefix is disabled' do
+  def test_should_generate_no_methods_when_the_enum_prefix_is_disabled
     machine = @model.state_machine(:status, enum: { prefix: false }) do
       state :pending, :processing, :completed, :failed
     end
@@ -235,7 +235,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_equal [record], @model.pending.to_a
   end
 
-  test 'should generate methods with a custom enum prefix and no scopes' do
+  def test_should_generate_methods_with_a_custom_enum_prefix_and_no_scopes
     machine = @model.state_machine(:status, enum: { prefix: :machine, scopes: false }) do
       state :pending, :processing, :completed, :failed
     end
@@ -248,7 +248,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_includes machine.state_machine_methods, 'machine_pending?'
   end
 
-  test 'should reject an unknown enum option' do
+  def test_should_reject_an_unknown_enum_option
     error = assert_raises(ArgumentError) do
       @model.state_machine(:status, enum: { scope: false })
     end
@@ -256,7 +256,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_match(/Unknown key: :scope\b/, error.message)
   end
 
-  test 'should reject an unknown enum option on an attribute without an enum' do
+  def test_should_reject_an_unknown_enum_option_on_an_attribute_without_an_enum
     error = assert_raises(ArgumentError) do
       new_model.state_machine(:status, enum: { scope: false })
     end
@@ -264,7 +264,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_match(/Unknown key: :scope\b/, error.message)
   end
 
-  test 'should reject the enum option on an attribute without an enum' do
+  def test_should_reject_the_enum_option_on_an_attribute_without_an_enum
     error = assert_raises(ArgumentError) do
       new_model.state_machine(:status, enum: { prefix: false })
     end
@@ -272,7 +272,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_match(/needs a Rails enum on :status/, error.message)
   end
 
-  test 'should reject an enum option that is not a hash' do
+  def test_should_reject_an_enum_option_that_is_not_a_hash
     error = assert_raises(ArgumentError) do
       @model.state_machine(:status, enum: false)
     end
@@ -280,7 +280,7 @@ class MachineWithEnumIntegrationTest < BaseTestCase
     assert_match(/Invalid enum: false/, error.message)
   end
 
-  test 'should generate suffixed methods when the prefix is disabled' do
+  def test_should_generate_suffixed_methods_when_the_prefix_is_disabled
     @model.state_machine(:status, enum: { prefix: false, suffix: true }) do
       state :pending, :processing, :completed, :failed
     end
