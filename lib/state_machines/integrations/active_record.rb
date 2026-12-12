@@ -499,8 +499,6 @@ module StateMachines
         def detect_enum_integration
           return nil unless owner_class.defined_enums.key?(attribute.to_s)
 
-          # For now, auto-detect enum and enable basic integration
-          # Later we can add explicit configuration options
           {
             enabled: true,
             prefix: true,
@@ -512,13 +510,32 @@ module StateMachines
           }
         end
 
+        # The machine's +enum+ option, which sets +prefix+, +suffix+ and +scopes+
+        #
+        # @raise [ArgumentError] when it is not a Hash, carries any other key,
+        #   or is given for an attribute that is not a Rails enum
+        def enum_options
+          return {} unless integration_options.key?(:enum)
+
+          options = integration_options[:enum]
+          unless options.is_a?(Hash)
+            raise ArgumentError, "Invalid enum: #{options.inspect} (expected a Hash of :prefix, :suffix and :scopes)"
+          end
+
+          options.assert_valid_keys(:prefix, :suffix, :scopes)
+          return options if owner_class.defined_enums.key?(attribute.to_s)
+
+          raise ArgumentError, "The enum option needs a Rails enum on #{attribute.inspect}, declared before the machine"
+        end
+
         # Initialize enum integration if enum is detected
         def initialize_enum_integration
+          options = enum_options
           detected_config = detect_enum_integration
           return unless detected_config
 
           # Store enum integration metadata
-          self.enum_integration = detected_config
+          self.enum_integration = detected_config.merge(options)
         end
 
         # Override state method to trigger method generation after states are defined
@@ -1055,7 +1072,7 @@ module StateMachines
 
         # @return [Array<Symbol>] machine options added by this integration
         def integration_options
-          [:direct_assignment]
+          %i[direct_assignment enum]
         end
 
         # Classes that inherit from ActiveRecord::Base will automatically use
